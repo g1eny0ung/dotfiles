@@ -1,119 +1,58 @@
 # dotfiles
 
-This repo includes my dotfiles. 😃
+My macOS setup for Zsh and Neovim.
 
-## TOC
+## Setup
 
-- [zsh (oh-my-zsh)](#zsh-oh-my-zsh)
-- [spacemacs](#spacemacs)
-- [neovim](#neovim)
-- [prettier](#prettier)
+From the repository root, install [Homebrew](https://brew.sh/) packages and
+link the Zsh and Neovim configs.
 
-## How to use
-
-I have not created any automated scripts to simplify the installation of these dotfiles.
-
-Usually you just need to create soft links to them. For example:
-
-```shell
-sudo ln -s /path/to/dotfiles/.zshrc ~/.zshrc
+```sh
+brew bundle install --no-upgrade
+./install.sh
 ```
 
-### zsh (oh-my-zsh)
+The installer runs without sudo. It links `~/.zshrc` and
+`~/.config/nvim/init.vim`, respecting `ZDOTDIR` and `XDG_CONFIG_HOME`.
+Running it again is safe. It reports conflicts and leaves existing files,
+unrelated symlinks and Neovim setups with `init.lua` untouched.
+Use `./install.sh --check` to inspect links without changing them.
 
-> For Warp users, you can use `.warp.zshrc`, which removes the custom plugins
-> because Warp has already provided them.
+Install [Oh My Zsh](https://github.com/ohmyzsh/ohmyzsh) at `~/.oh-my-zsh`,
+keeping the linked `.zshrc`. A plain Git clone works on a fresh machine.
 
-#### PATH
-
-```shell
-# Sqlite3 latest version
-export PATH=$(brew --prefix)/opt/sqlite/bin:$PATH
-# Ruby default
-export PATH=$(brew --prefix)/opt/ruby/bin:$PATH
-export PATH=$(gem env home)/bin:$PATH
-# JDK
-export PATH=$(brew --prefix)/opt/openjdk/bin:$PATH
-# Pub
-export PATH=$HOME/.pub-cache/bin:$PATH
-# Add home/bin
-export PATH=$HOME/bin:$PATH
+```sh
+git clone https://github.com/ohmyzsh/ohmyzsh.git ~/.oh-my-zsh
 ```
 
-#### Aliases
+Install [vim-plug](https://github.com/junegunn/vim-plug#neovim) for Neovim
+and run `:PlugInstall`. Open a new terminal in this directory and run
+`./doctor.sh` to check links, shell syntax, tools, PATH and plugins.
+Use `brew bundle check --no-upgrade` to check the full Brewfile.
 
-```shell
-# neovim
-alias vi="nvim"
-alias vim="nvim"
-# proxy
-alias clashxproxy="export http_proxy=http://127.0.0.1:7890 https_proxy=http://127.0.0.1:7890 no_proxy=127.0.0.1,localhost,::1"
-alias unproxy="unset http_proxy https_proxy no_proxy"
-# homebrew
-alias brew_UG="brew update && brew upgrade"
-# simple http server
-alias py_HTTP_Server="python3 -m http.server --bind 127.0.0.1" # local
-alias php_HTTP_Server="php -S 0.0.0.0:8000"
-# zsh
-alias source_zshrc="source ~/.zshrc"
-# git
-alias git="LANG=\"en_US.UTF-8\" git"
-alias git_delete_gone_branches="git branch -vv | grep ': gone]' | awk '{ print \$1; }' | xargs git branch -D"
-# docker
-alias dkr="docker"
-alias dkrc="docker-compose"
-alias dkri="docker images"
-# kubectl
-alias k="kubectl"
-alias kpoa="k get po -A --sort-by=.metadata.namespace"
-alias kpo="k get po"
-# flutter
-alias flutter="~/flutter/bin/flutter"
-# pnpm
-alias pn="pnpm"
-# minikube
-alias mk="minikube"
-```
+## Zsh
 
-#### Plugins
+- Warp supplies its own suggestions. Other terminals use the
+  `zsh-autosuggestions` plugin bundled with Oh My Zsh.
+- The shell prefers Homebrew Python 3.14 and Node 24 on Apple Silicon.
+  Active Python environments take precedence.
+- Use `~/.zshrc.local` for machine-specific overrides. It loads last.
+  Run `source_zshrc` to reload paths and aliases. Open a new shell after
+  changing Oh My Zsh plugins or themes.
+- `k` uses the kubectl completions installed by Homebrew. `dkrc` runs
+  `docker compose`. `brew_UG` updates Homebrew and upgrades packages
+  without prompting.
 
-- [zsh-autosuggestions](https://github.com/zsh-users/zsh-autosuggestions)
+## Neovim
 
-### spacemacs
+The leader is `,`. Use `jk` to leave insert or visual mode, `,ev` to edit
+the config and `,sv` to reload it. Customize the `@@` email abbreviation in
+[`init.vim`](.config/nvim/init.vim). EditorConfig support comes from Neovim.
 
-> Make sure you have already installed [spacemacs](http://spacemacs.org/).
+## Prettier
 
-Summary:
-
-- All used layers placed in `dotspacemacs-configuration-layers`. Use `SPC s s` to find them.
-- All custom configurations placed in `dotspacemacs/user-init` and `dotspacemacs/user-config`. Use `SPC s s` to find them.
-- Custom layers (in `.spacemacs.d/layers`)
-
-### neovim
-
-> Make sure you have already installed [vim-plug](https://github.com/junegunn/vim-plug).
-
-Only basic configurations there. I use it for editing some configuration-like files.
-
-Summary:
-
-- `Leader Key` == `,`
-- `jk` == `<Esc>`
-- `@@` == `your email, need to customize`
-
-Plugins:
-
-```txt
-Plug 'morhetz/gruvbox'
-Plug 'vim-airline/vim-airline'
-Plug 'airblade/vim-gitgutter'
-Plug 'elzr/vim-json'
-Plug 'editorconfig/editorconfig-vim'
-```
-
-### Prettier
-
-[Prettier](https://prettier.io/) is an opinionated code formatter.
+Copy [`.prettierrc`](.prettierrc) into projects that should use these
+formatting preferences.
 
 ## License
 

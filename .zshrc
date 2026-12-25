@@ -1,30 +1,54 @@
-export LC_ALL=en_US.UTF-8
-
 # If you come from bash you might have to change your $PATH.
 # export PATH=$HOME/bin:$HOME/.local/bin:/usr/local/bin:$PATH
 
-# Use node@24 on the laptop I work on most of the time (Mac Mx).
-if [[ $(uname -m) == "arm64" ]]; then
-  export PATH=$(brew --prefix)/opt/node@24/bin:$PATH
-fi
+export LC_ALL=en_US.UTF-8
+export PNPM_HOME="${PNPM_HOME:-$HOME/Library/pnpm}"
+[[ -n $TTY ]] && export GPG_TTY="$TTY"
 
-# Sqlite3
-export PATH=$(brew --prefix)/opt/sqlite/bin:$PATH
-# Python3
-export PATH=$(brew --prefix)/opt/python/libexec/bin:$PATH
-# Ruby default
-export PATH=$(brew --prefix)/opt/ruby/bin:$PATH
-export PATH=$(gem env home)/bin:$PATH
-# JDK
-export PATH=$(brew --prefix)/opt/openjdk/bin:$PATH
-# Pub
-export PATH=$HOME/.pub-cache/bin:$PATH
-# Add home/bin
-export PATH=$HOME/bin:$PATH
-export PATH=$HOME/.local/bin:$PATH
+# Keep the first occurrence when reloading or starting a nested shell.
+typeset -U path fpath
 
-# Path to your oh-my-zsh installation.
-export ZSH=$HOME/.oh-my-zsh
+() {
+  local prefix=$HOMEBREW_PREFIX gems
+  local -a dirs=("$PNPM_HOME")
+  if [[ -z $prefix ]]; then
+    if (( $+commands[brew] )); then
+      prefix=$(brew --prefix)
+    elif [[ -x /opt/homebrew/bin/brew ]]; then
+      prefix=/opt/homebrew
+    elif [[ -x /usr/local/bin/brew ]]; then
+      prefix=/usr/local
+    fi
+  fi
+
+  [[ -n $VIRTUAL_ENV ]] && dirs+=("$VIRTUAL_ENV/bin")
+  dirs+=("$HOME/.local/bin" "$HOME/bin" "$HOME/.bun/bin")
+  if [[ -n $prefix ]]; then
+    export HOMEBREW_PREFIX="$prefix"
+    fpath=("$prefix/share/zsh/site-functions"(N/) $fpath)
+    dirs+=("$prefix/opt/openjdk/bin")
+
+    # Match Homebrew's current Ruby ABI without starting Ruby on every shell.
+    if [[ -n $GEM_HOME ]]; then
+      dirs+=("$GEM_HOME/bin")
+    else
+      for gems in "$prefix"/opt/ruby/lib/ruby/gems/*(N/); do
+        dirs+=("$prefix/lib/ruby/gems/${gems:t}/bin")
+      done
+    fi
+    dirs+=("$prefix/opt/ruby/bin")
+    dirs+=("$prefix/opt/python@3.14/libexec/bin")
+    dirs+=("$prefix/opt/sqlite/bin")
+    [[ $CPUTYPE == arm64 ]] && dirs+=("$prefix/opt/node@24/bin")
+    dirs+=("$prefix/bin" "$prefix/sbin")
+  fi
+
+  # Rebuild only the paths managed here, dropping stale entries on reload.
+  path=(${^dirs}(N/) ${path:|dirs})
+}
+
+# Path to your Oh My Zsh installation.
+export ZSH="${ZSH:-$HOME/.oh-my-zsh}"
 
 # Set name of the theme to load --- if set to "random", it will
 # load a random theme each time Oh My Zsh is loaded, in which case,
@@ -50,8 +74,11 @@ zstyle ':omz:update' mode disabled  # disable automatic updates
 # zstyle ':omz:update' mode auto      # update automatically without asking
 # zstyle ':omz:update' mode reminder  # just remind me to update when it's time
 
-# Uncomment the following line to change how often to auto-update (in days).
+# Uncomment the following line to change the frequency the auto-updater is run (in days).
 # zstyle ':omz:update' frequency 13
+
+# Uncomment the following line to set how old an update must be before it's applied, manually or via the auto-updater (in days).
+# zstyle ':omz:update' cooldown 10
 
 # Uncomment the following line if pasting URLs and other text is messed up.
 # DISABLE_MAGIC_FUNCTIONS="true"
@@ -85,16 +112,22 @@ zstyle ':omz:update' mode disabled  # disable automatic updates
 # HIST_STAMPS="mm/dd/yyyy"
 
 # Would you like to use another custom folder than $ZSH/custom?
-ZSH_CUSTOM=$HOME/.custom-zsh
+# ZSH_CUSTOM=/path/to/new-custom-folder
 
 # Which plugins would you like to load?
 # Standard plugins can be found in $ZSH/plugins/
 # Custom plugins may be added to $ZSH_CUSTOM/plugins/
 # Example format: plugins=(rails git textmate ruby lighthouse)
 # Add wisely, as too many plugins slow down shell startup.
-plugins=(git z zsh-autosuggestions)
+if [[ -r $ZSH/oh-my-zsh.sh ]] && (( ! $+functions[omz] )); then
+  plugins=(git z)
+  source "$ZSH/oh-my-zsh.sh"
 
-source $ZSH/oh-my-zsh.sh
+  # Load after compinit so switching terminals keeps the same completion cache.
+  if [[ $TERM_PROGRAM != WarpTerminal ]]; then
+    source "$ZSH/plugins/zsh-autosuggestions/zsh-autosuggestions.plugin.zsh"
+  fi
+fi
 
 # User configuration
 
@@ -107,11 +140,11 @@ source $ZSH/oh-my-zsh.sh
 # if [[ -n $SSH_CONNECTION ]]; then
 #   export EDITOR='vim'
 # else
-#   export EDITOR='mvim'
+#   export EDITOR='nvim'
 # fi
 
 # Compilation flags
-# export ARCHFLAGS="-arch x86_64"
+# export ARCHFLAGS="-arch $(uname -m)"
 
 # Set personal aliases, overriding those provided by Oh My Zsh libs,
 # plugins, and themes. Aliases can be placed here, though Oh My Zsh
@@ -125,54 +158,22 @@ source $ZSH/oh-my-zsh.sh
 # alias zshconfig="mate ~/.zshrc"
 # alias ohmyzsh="mate ~/.oh-my-zsh"
 
-# neovim
-alias vi="nvim"
-alias vim="nvim"
-# proxy
-alias clashxproxy="export http_proxy=http://127.0.0.1:7890 https_proxy=http://127.0.0.1:7890 no_proxy=127.0.0.1,localhost,::1"
-alias unproxy="unset http_proxy https_proxy no_proxy"
-# homebrew
-alias brew_UG="brew up && brew upgrade -y"
-# simple http server
-alias py_HTTP_Server="python3 -m http.server --bind 127.0.0.1"
-# zsh
-alias source_zshrc="source ~/.zshrc"
-# git
-alias git="LANG=\"en_US.UTF-8\" git"
-# docker
-alias dkr="docker"
-alias dkrc="docker-compose"
-alias dkri="docker images"
-# kubectl
-alias k="kubectl"
-alias kpoa="k get po -A --sort-by=.metadata.namespace"
-alias kpo="k get po"
-# flutter
-alias flutter="~/flutter/bin/flutter"
-# pnpm
-alias pn="pnpm"
-# minikube
-alias mk="minikube"
+if (( $+commands[nvim] )); then
+  alias vi=nvim vim=nvim
+fi
+alias clashxproxy='export http_proxy=http://127.0.0.1:7890 https_proxy=http://127.0.0.1:7890 no_proxy=127.0.0.1,localhost,::1'
+alias unproxy='unset http_proxy https_proxy no_proxy'
+alias brew_UG='brew up && brew upgrade -y'
+alias source_zshrc='source "${ZDOTDIR:-$HOME}/.zshrc"'
+alias git='LANG=en_US.UTF-8 git'
+alias dkr=docker dkrc='docker compose' dkri='docker images'
+alias k=kubectl kpoa='k get po -A --sort-by=.metadata.namespace' kpo='k get po'
+alias pn=pnpm mk=minikube
 
-export GPG_TTY=$(tty)
-
-# nvm
-export NVM_DIR="$HOME/.nvm"
-[ -s "$(brew --prefix)/opt/nvm/nvm.sh" ] && . "$(brew --prefix)/opt/nvm/nvm.sh" # This loads nvm
-[ -s "$(brew --prefix)/opt/nvm/etc/bash_completion.d/nvm" ] && . "$(brew --prefix)/opt/nvm/etc/bash_completion.d/nvm" # This loads nvm bash_completion
-
-# opam configuration
-[[ ! -r $HOME/.opam/opam-init/init.zsh ]] || source $HOME/.opam/opam-init/init.zsh > /dev/null 2> /dev/null
-
-# kubectl
-if command -v kubectl &>/dev/null; then
-  source <(kubectl completion zsh)
-  complete -o default -F __start_kubectl k
+if (( $+commands[kubectl] && $+functions[compdef] )); then
+  compdef k=kubectl
 fi
 
-export PATH="${KREW_ROOT:-$HOME/.krew}/bin:$PATH"
-
-# pnpm
-export PNPM_HOME="$HOME/Library/pnpm"
-export PATH="$PNPM_HOME:$PATH"
-# pnpm end
+if [[ -r $HOME/.zshrc.local ]]; then
+  source "$HOME/.zshrc.local"
+fi

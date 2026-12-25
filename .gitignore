@@ -1,7 +1,4 @@
 .DS_Store
 
-.config
-!.config/nvim
-
-.spacemacs.d/.spacemacs.env
-.spacemacs.d/custom.el
+/.config/*
+!/.config/nvim/

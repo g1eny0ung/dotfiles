@@ -16,14 +16,19 @@ set shiftround
 
 set background=dark
 
+if empty(globpath(&runtimepath, 'autoload/plug.vim'))
+  finish
+endif
+
 call plug#begin()
 
 Plug 'morhetz/gruvbox'
 Plug 'vim-airline/vim-airline'
 Plug 'airblade/vim-gitgutter'
 Plug 'elzr/vim-json'
-Plug 'editorconfig/editorconfig-vim'
 
 call plug#end()
 
-colo gruvbox
+if !empty(globpath(&runtimepath, 'colors/gruvbox.vim'))
+  colorscheme gruvbox
+endif
