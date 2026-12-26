@@ -6,7 +6,7 @@ export PNPM_HOME="${PNPM_HOME:-$HOME/Library/pnpm}"
 [[ -n $TTY ]] && export GPG_TTY="$TTY"
 
 # Keep the first occurrence when reloading or starting a nested shell.
-typeset -U path fpath
+typeset -U PATH path fpath
 
 () {
   local prefix=$HOMEBREW_PREFIX gems
