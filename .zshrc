@@ -1,6 +1,3 @@
-# If you come from bash you might have to change your $PATH.
-# export PATH=$HOME/bin:$HOME/.local/bin:/usr/local/bin:$PATH
-
 export LC_ALL=en_US.UTF-8
 export PNPM_HOME="${PNPM_HOME:-$HOME/Library/pnpm}"
 [[ -n $TTY ]] && export GPG_TTY="$TTY"
@@ -10,7 +7,6 @@ typeset -U PATH path fpath
 
 () {
   local prefix=$HOMEBREW_PREFIX gems
-  local -a dirs=("$PNPM_HOME")
   if [[ -z $prefix ]]; then
     if (( $+commands[brew] )); then
       prefix=$(brew --prefix)
@@ -21,30 +17,31 @@ typeset -U PATH path fpath
     fi
   fi
 
-  [[ -n $VIRTUAL_ENV ]] && dirs+=("$VIRTUAL_ENV/bin")
-  dirs+=("$HOME/.local/bin" "$HOME/bin" "$HOME/.bun/bin")
+  local -a inherited=("${path[@]}")
+  path=("$PNPM_HOME")
+  [[ -n $VIRTUAL_ENV ]] && path+=("$VIRTUAL_ENV/bin")
+  path+=("$HOME/.local/bin" "$HOME/bin" "$HOME/.bun/bin")
+
   if [[ -n $prefix ]]; then
     export HOMEBREW_PREFIX="$prefix"
     fpath=("$prefix/share/zsh/site-functions"(N/) $fpath)
-    dirs+=("$prefix/opt/openjdk/bin")
+    path+=("$prefix/opt/openjdk/bin")
 
     # Match Homebrew's current Ruby ABI without starting Ruby on every shell.
     if [[ -n $GEM_HOME ]]; then
-      dirs+=("$GEM_HOME/bin")
+      path+=("$GEM_HOME/bin")
     else
       for gems in "$prefix"/opt/ruby/lib/ruby/gems/*(N/); do
-        dirs+=("$prefix/lib/ruby/gems/${gems:t}/bin")
+        path+=("$prefix/lib/ruby/gems/${gems:t}/bin")
       done
     fi
-    dirs+=("$prefix/opt/ruby/bin")
-    dirs+=("$prefix/opt/python@3.14/libexec/bin")
-    dirs+=("$prefix/opt/sqlite/bin")
-    [[ $CPUTYPE == arm64 ]] && dirs+=("$prefix/opt/node@24/bin")
-    dirs+=("$prefix/bin" "$prefix/sbin")
+    path+=("$prefix/opt/ruby/bin" "$prefix/opt/python@3.14/libexec/bin" "$prefix/opt/sqlite/bin")
+    [[ $CPUTYPE == arm64 ]] && path+=("$prefix/opt/node@24/bin")
+    path+=("$prefix/bin" "$prefix/sbin")
   fi
 
-  # Rebuild only the paths managed here, dropping stale entries on reload.
-  path=(${^dirs}(N/) ${path:|dirs})
+  # Keep existing directories first, then restore unmanaged entries unchanged.
+  path=(${^path}(N/) ${inherited:|path})
 }
 
 # Path to your Oh My Zsh installation.
